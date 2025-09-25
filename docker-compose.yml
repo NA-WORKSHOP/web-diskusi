@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "3890:3000"
+    volumes:
+      - ./data.json:/usr/src/app/data.json
+    restart: always

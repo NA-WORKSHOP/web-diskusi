@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diskusi Kelompok</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
+    .form-container {
+      background: white;
+      padding: 20px;
+      /* Menambahkan padding di dalam container */
+      max-width: 500px;
+      margin: auto;
+      border-radius: 10px;
+      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    input,
+    textarea,
+    button {
+      width: 100%;
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+      /* Pastikan padding tidak menambah lebar elemen */
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .hasil-diskusi {
+      margin-top: 30px;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .pesan {
+      background: white;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 8px;
+      box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    .nama {
+      font-weight: bold;
+      color: #007bff;
+    }
+
+    .vote-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .vote-buttons button {
+      width: auto;
+      background: #f0f0f0;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+
+    .vote-buttons button:hover {
+      background: #e0e0e0;
+    }
+
+    .delete-button {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: auto;
+      padding: 5px 10px;
+      background: #dc3545;
+      color: white;
+      border: none;
+    }
+
+    .delete-button:hover {
+      background: #c82333;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Forum Diskusi Kelompok</h1>
+
+  <div class="form-container">
+    <label for="nama">Nama:</label>
+    <input type="text" id="nama" placeholder="Tulis nama anda...">
+
+    <label for="pendapat">Pendapat:</label>
+    <textarea id="pendapat" rows="4" placeholder="Tulis pendapat anda..."></textarea>
+
+    <button onclick="kirimPendapat()">Kirim</button>
+  </div>
+
+  <div class="hasil-diskusi">
+    <h2>Hasil Diskusi:</h2>
+    <div id="listDiskusi"></div>
+  </div>
+
+  <script>
+    const API_URL = '/api/diskusi';
+
+    async function tampilkanPendapat() {
+      let list = document.getElementById("listDiskusi");
+      list.innerHTML = "Memuat diskusi...";
+
+      try {
+        const response = await fetch(API_URL);
+        const dataDiskusi = await response.json();
+
+        list.innerHTML = ""; // Bersihkan setelah data dimuat
+
+        dataDiskusi.forEach((item, index) => {
+          let div = document.createElement("div");
+          div.className = "pesan";
+          div.innerHTML = `
+            <span class="nama">${item.nama}:</span> 
+            <p>${item.pendapat}</p>
+            <div class="vote-buttons">
+              <button onclick="kirimVote(${index}, 'ya')">👍 Ya (${item.votes.ya})</button>
+              <button onclick="kirimVote(${index}, 'tidak')">👎 Tidak (${item.votes.tidak})</button>
+            </div>
+            <button class="delete-button" onclick="hapusDiskusi(${index})">Hapus</button>
+          `;
+          list.appendChild(div);
+        });
+      } catch (error) {
+        console.error("Ada masalah saat memuat data:", error);
+        list.innerHTML = "<p>Maaf, gagal memuat diskusi.</p>";
+      }
+    }
+
+    async function kirimPendapat() {
+      let nama = document.getElementById("nama").value;
+      let pendapat = document.getElementById("pendapat").value;
+
+      if (nama.trim() === "" || pendapat.trim() === "") {
+        alert("Nama dan pendapat tidak boleh kosong!");
+        return;
+      }
+
+      const newOpinion = {
+        nama,
+        pendapat
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(newOpinion),
+        });
+
+        document.getElementById("nama").value = "";
+        document.getElementById("pendapat").value = "";
+        tampilkanPendapat();
+      } catch (error) {
+        alert("Gagal mengirim pendapat.");
+        console.error("Error:", error);
+      }
+    }
+
+    async function kirimVote(index, pilihan) {
+      try {
+        await fetch(`/api/vote/${index}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            pilihan
+          }),
+        });
+        tampilkanPendapat();
+      } catch (error) {
+        alert("Gagal mengirim suara.");
+        console.error("Error:", error);
+      }
+    }
+
+    async function hapusDiskusi(index) {
+      if (!confirm('Apakah Anda yakin ingin menghapus diskusi ini?')) {
+        return;
+      }
+      try {
+        await fetch(`/api/diskusi/${index}`, {
+          method: 'DELETE',
+        });
+        tampilkanPendapat(); // Muat ulang data setelah penghapusan
+      } catch (error) {
+        alert("Gagal menghapus diskusi.");
+        console.error("Error:", error);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      tampilkanPendapat();
+    });
+  </script>
+
+</body>
+
+</html>

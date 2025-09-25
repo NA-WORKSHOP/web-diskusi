@@ -1,0 +1,26 @@
+[
+  {
+    "nama": "khilmi",
+    "pendapat": "Ini pendapat saya",
+    "votes": {
+      "ya": 5,
+      "tidak": 1
+    }
+  },
+  {
+    "nama": "nizma",
+    "pendapat": "tidak suka laprak",
+    "votes": {
+      "ya": 8,
+      "tidak": 0
+    }
+  },
+  {
+    "nama": "Titik",
+    "pendapat": "Suka suka",
+    "votes": {
+      "ya": 2,
+      "tidak": 0
+    }
+  }
+]
